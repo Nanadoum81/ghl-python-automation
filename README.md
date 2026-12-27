@@ -33,6 +33,19 @@ with yet, and writes them to a CSV report.
 The token is a secret. It lives only in `.env`, which `.gitignore` keeps out
 of GitHub. Never paste a real token into code or into the repo.
 
+## Sample run (example output)
+
+```text
+$ python3 lead_followup.py
+Pulling contacts for location <location-id> ...
+  132 contacts total
+  6 new leads with no follow-up tag (last 7 days)
+Report written to followup_report.csv
+```
+
+`followup_report.csv` holds one row per lead: name, phone, email, created date.
+Optional: `python3 lead_followup.py --days 30` widens the "new lead" window.
+
 ## What to learn from each part (read it in this order)
 
 - `load_env()` — how programs read configuration and secrets without hardcoding them.
