@@ -90,14 +90,20 @@ def main():
         sys.exit("Setup needed: copy .env.example to .env and fill in "
                  "GHL_TOKEN and GHL_LOCATION_ID first. The README shows how.")
 
-    cutoff = datetime.now(timezone.utc) - timedelta(days=DAYS_BACK)
+    days_back = DAYS_BACK
+    if "--days" in sys.argv:
+        try:
+            days_back = int(sys.argv[sys.argv.index("--days") + 1])
+        except (IndexError, ValueError):
+            sys.exit("Usage: python3 lead_followup.py [--days N]")
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days_back)
     print(f"Pulling contacts for location {location_id} ...")
     contacts = get_contacts(token, location_id)
     print(f"  {len(contacts)} contacts total")
 
     new_leads = [c for c in contacts if is_new_lead(c, cutoff)]
     print(f"  {len(new_leads)} new leads with no follow-up tag "
-          f"(last {DAYS_BACK} days)")
+          f"(last {days_back} days)")
 
     with open(REPORT_FILE, "w", newline="") as f:
         writer = csv.writer(f)
