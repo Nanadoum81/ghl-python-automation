@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ghl-automation"
+version = "2.0.0"
+description = "HighLevel new-lead follow-up automation in raw Python: report + tag write-back"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["requests>=2.31"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools]
+packages = ["ghl_automation"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
