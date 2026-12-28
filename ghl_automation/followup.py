@@ -137,8 +137,8 @@ def apply_followup_tag(
             summary.failed.append((contact_id, str(exc)))
             logger.warning("Failed to tag contact %s: %s", contact_id, exc)
     logger.info(
-        "Write-back %s: %d tagged, %d skipped, %d failed",
-        "(dry-run) " if dry_run else "",
+        "Write-back%s: %d tagged, %d skipped, %d failed",
+        " (dry-run)" if dry_run else "",
         summary.tagged,
         summary.skipped,
         summary.failed_count,
