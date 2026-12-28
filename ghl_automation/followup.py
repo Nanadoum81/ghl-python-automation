@@ -9,9 +9,12 @@ from __future__ import annotations
 
 import csv
 import logging
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Iterable, List, Optional
+from typing import Iterable, List, Optional, Tuple
+
+from .client import APIError, HighLevelClient
 
 logger = logging.getLogger(__name__)
 
@@ -84,3 +87,60 @@ def write_report(leads: Iterable[dict], output_path: str) -> Path:
             )
     logger.info("Report written to %s", path)
     return path
+
+
+@dataclass
+class TagSummary:
+    """Outcome of a write-back pass over the new-lead list."""
+
+    tagged: int = 0
+    skipped: int = 0
+    failed: List[Tuple[str, str]] = field(default_factory=list)  # (contact_id, error)
+    dry_run: bool = False
+
+    @property
+    def failed_count(self) -> int:
+        return len(self.failed)
+
+
+def apply_followup_tag(
+    client: HighLevelClient,
+    leads: Iterable[dict],
+    *,
+    tag: str = DEFAULT_TAG,
+    dry_run: bool = False,
+) -> TagSummary:
+    """Write the follow-up tag back to every lead through the API.
+
+    - Contacts that already carry the tag are skipped (no API call).
+    - With ``dry_run=True`` no write call is made at all; the summary
+      counts what *would* be tagged.
+    - A failure on one contact is recorded and the run continues —
+      one bad record must not lose the follow-ups for everyone else.
+    """
+    summary = TagSummary(dry_run=dry_run)
+    for contact in leads:
+        contact_id = contact.get("id", "")
+        if tag.lower() in contact_tags(contact):
+            summary.skipped += 1
+            logger.debug("Contact %s already has tag %r; skipping", contact_id, tag)
+            continue
+        if dry_run:
+            summary.tagged += 1
+            logger.info("[dry-run] would add tag %r to contact %s", tag, contact_id)
+            continue
+        try:
+            client.add_tags(contact_id, [tag])
+            summary.tagged += 1
+            logger.debug("Tagged contact %s with %r", contact_id, tag)
+        except APIError as exc:
+            summary.failed.append((contact_id, str(exc)))
+            logger.warning("Failed to tag contact %s: %s", contact_id, exc)
+    logger.info(
+        "Write-back %s: %d tagged, %d skipped, %d failed",
+        "(dry-run) " if dry_run else "",
+        summary.tagged,
+        summary.skipped,
+        summary.failed_count,
+    )
+    return summary
